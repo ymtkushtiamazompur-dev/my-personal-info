@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>পার্সোনাল ইনফরমেশন সিস্টেম</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #6a11cb;
+            --primary-color-dark: #2575fc;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --info-color: #007bff;
+            --dark-text: #333;
+            --light-text: #ffffff;
+            --secondary-text: #555;
+            --border-color: rgba(255, 255, 255, 0.6);
+            --font-family-primary: 'Poppins', 'Noto Sans Bengali', sans-serif;
+            --main-bg: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            --glass-bg: rgba(255, 255, 255, 0.55);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            --input-bg: rgba(255, 255, 255, 0.7);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-family-primary);
+            color: var(--dark-text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            background: var(--main-bg);
+            background-attachment: fixed;
+        }
+        
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #f0f2ff; display: flex; justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.8s ease-out, visibility 0.8s ease-out; text-align: center; }
+        #splash-screen.hidden { opacity: 0; visibility: hidden; }
+        #splash-screen h1 { font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 700; letter-spacing: 1px; background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+
+        #auth-container { width: 100%; display: flex; justify-content: center; align-items: center; background: transparent; position: absolute; top: 0; left: 0; height: 100%; z-index: 100; }
+        .auth-box { background: var(--glass-bg); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 40px; border-radius: 20px; box-shadow: var(--glass-shadow); width: 100%; max-width: 400px; text-align: center; border: 1px solid var(--border-color); }
+        .auth-box h2 { margin-bottom: 25px; font-weight: 600; color: var(--dark-text); }
+        .auth-box input { width: 100%; padding: 12px 15px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 12px; font-size: 16px; transition: all 0.3s ease; background-color: var(--input-bg); }
+        .auth-box input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 8px rgba(106, 17, 203, 0.2); }
+        .auth-box button { width: 100%; padding: 12px; font-size: 16px; font-weight: 600; border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; background: linear-gradient(45deg, var(--primary-color), var(--primary-color-dark)); color: var(--light-text); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
+        .auth-box button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .auth-box a { color: var(--primary-color); font-weight: 600; }
+        
+        #main-container { width: 100%; max-width: 1200px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-radius: 20px; box-shadow: var(--glass-shadow); border: 1px solid rgba(255, 255, 255, 0.25); padding: 25px; display: grid; grid-template-columns: 280px 1fr; gap: 25px; min-height: 85vh; }
+        .app-sidebar, .app-content { background: transparent; padding: 0; }
+
+        .profile-header { text-align: center; margin-bottom: 30px; }
+        #profile-picture-preview { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 4px solid var(--light-text); cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+        #profile-picture-input { display: none; }
+
+        .app-nav ul { list-style-type: none; padding:0; }
+        .app-nav li { padding: 15px 20px; margin-bottom: 8px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; font-weight: 500; color: var(--secondary-text); }
+        .app-nav li:hover { background-color: rgba(255, 255, 255, 0.5); color: var(--dark-text); }
+        .app-nav li.active { background-color: var(--light-text); color: var(--primary-color); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); font-weight: 600; }
+        .app-nav li i { margin-right: 15px; width: 20px; text-align: center; }
+
+        #notification-area { background: rgba(255, 255, 255, 0.25); border-radius: 12px; padding: 15px; margin-top: 20px; max-height: 150px; overflow-y: auto; border: 1px solid var(--border-color); }
+        #notification-list p { background-color: rgba(106, 17, 203, 0.1); border-left: 3px solid var(--primary-color); padding: 8px; border-radius: 5px; margin-bottom: 5px;}
+
+        .app-content section { display: none; }
+        .app-content section.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .app-content h2 { border-bottom: 1px solid rgba(0, 0, 0, 0.1); padding-bottom: 10px; margin-bottom: 20px; display:flex; justify-content: space-between; align-items: center;}
+        
+        button, .calendar-btn { border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s ease; }
+        button:hover, .calendar-btn:hover { transform: translateY(-2px); }
+        
+        .add-btn { background: linear-gradient(45deg, var(--primary-color), var(--primary-color-dark)); color: var(--light-text); padding: 10px 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(106, 17, 203, 0.3); }
+        .delete-btn { background-color: #ffeded; color: var(--danger-color); padding: 8px 15px; }
+        .delete-btn:hover { background-color: var(--danger-color); color: var(--light-text); }
+        
+        .calendar-btn { background-color: #e6f7ff; color: var(--info-color); padding: 8px 15px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+        .calendar-btn:hover { background-color: var(--info-color); color: var(--light-text); }
+        .action-cell-buttons { display: flex; gap: 8px; align-items: center; }
+
+        .action-buttons { margin-top: 25px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .action-buttons button { padding: 12px 10px; font-size: 14px; font-weight: 600; color: white; display:flex; align-items:center; justify-content:center; gap: 8px;}
+        .save-btn { background-color: var(--success-color); }
+        .clear-btn { background-color: var(--danger-color); }
+        .logout-btn { background-color: #6c757d; }
+        .action-buttons button span { display: inline; }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 0; }
+        th, td { padding: 15px; vertical-align: middle; text-align: left; }
+        th { font-weight: 600; color: var(--dark-text); }
+        thead tr { background: transparent; box-shadow: none; border: none; border-bottom: 2px solid rgba(0,0,0,0.1);}
+        tr { background: var(--glass-bg); border-radius: 15px; border: 1px solid var(--border-color); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        
+        input, select { width: 100%; padding: 12px; border-radius: 8px; background-color: var(--input-bg); border: 1px solid rgba(0, 0, 0, 0.08); color: var(--dark-text); font-size: 14px; }
+        input:focus, select:focus { border-color: var(--primary-color); box-shadow: 0 0 8px rgba(106, 17, 203, 0.2); outline: none;}
+
+        .image-cell-content { display: flex; flex-direction: column; gap: 8px; }
+        .image-preview-wrapper { display: flex; align-items: center; gap: 15px; }
+        .row-image-preview { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.9); cursor: pointer; }
+        .image-input-group { display: flex; gap: 8px; align-items: center; }
+        .image-input-group.hidden { display: none; }
+        
+        .image-link-input { flex-grow: 1; }
+        .image-upload-label { padding: 10px 12px; background-color: #e9ecef; border: 1px solid #dee2e6; border-radius: 8px; cursor: pointer; transition: background-color 0.3s; }
+        .image-upload-label:hover { background-color: #d8dee4; }
+        .image-upload-input { display: none; }
+        .sura-link-cell { display: flex; align-items: center; gap: 8px; }
+        .copy-link-btn { padding: 8px 12px; font-size: 12px; flex-shrink: 0;}
+        
+        @media (max-width: 900px) { body { padding: 0; } #main-container { grid-template-columns: 1fr; border-radius: 0; min-height: 100vh; } }
+        @media (max-width: 768px) {
+            thead { display: none; }
+            tr { display: block; padding: 15px; margin-bottom: 15px; }
+            td { display: block; padding: 8px 0; border: none; } 
+            td:not(:last-child) { margin-bottom: 10px; }
+            td:before { content: attr(data-label); font-weight: 600; width: 100%; margin-bottom: 5px; display: block; }
+        }
+
+        #image-viewer {
+            display: none;
+            position: fixed;
+            z-index: 99999;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 15px;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        #image-viewer.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        #image-viewer .modal-image {
+            max-width: 90vw;
+            max-height: 80vh;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+        #image-viewer .modal-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        #image-viewer .modal-actions button {
+            padding: 10px 25px;
+            font-size: 16px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #image-viewer .download-btn { background-color: var(--success-color); }
+        #image-viewer .close-btn { background-color: var(--danger-color); }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen"><h1>SS Computer</h1></div>
+
+    <div id="auth-container">
+        <div class="auth-box">
+             <div id="login-view">
+                <h2>লগইন করুন</h2>
+                <input type="text" id="login-username" placeholder="আপনার ইমেইল" required>
+                <input type="password" id="login-password" placeholder="পাসওয়ার্ড" required>
+                <button id="login-btn">লগইন</button>
+                <p>কোনো প্রোফাইল নেই? <a id="show-register">এখানে নতুন প্রোফাইল তৈরি করুন</a></p>
+                <div id="login-message" class="auth-message"></div>
+            </div>
+            <div id="register-view">
+                <h2>নতুন প্রোফাইল তৈরি করুন</h2>
+                <input type="text" id="register-username" placeholder="আপনার ইমেইল দিন" required>
+                <input type="password" id="register-password" placeholder="শক্তিশালী পাসওয়ার্ড দিন (কমপক্ষে ৬ অক্ষর)" required>
+                <div class="password-warning">পাসওয়ার্ড ভুলে গেলে তথ্য পুনরুদ্ধার করা যাবে না।</div>
+                <button id="register-btn">তৈরি করুন</button>
+                <p>ইতিমধ্যে প্রোফাইল আছে? <a id="show-login">এখানে লগইন করুন</a></p>
+                <div id="register-message" class="auth-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-container" style="display: none;">
+        <aside class="app-sidebar">
+            <div class="profile-header">
+                <label for="profile-picture-input" title="নতুন ছবি আপলোড করতে ক্লিক করুন">
+                    <img id="profile-picture-preview" src="https://i.ibb.co/6y4n2W5/default-avatar.png" alt="Profile Picture">
+                </label>
+                <input type="file" id="profile-picture-input" accept="image/*">
+                <input type="text" id="profile-picture-link-input" placeholder="অথবা ছবির লিংক দিন" style="width: 100%; margin-top: 10px; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--input-bg);">
+                <h2 id="welcome-user-title">স্বাগতম!</h2>
+                <p>আপনার ব্যক্তিগত তথ্য সুরক্ষিত রাখুন</p>
+            </div>
+            <nav class="app-nav">
+                 <ul>
+                    <li data-section="birthDateSection" class="active"><i class="fa-solid fa-cake-candles"></i> জন্ম তারিখ</li>
+                    <li data-section="deathDateSection"><i class="fa-solid fa-cross"></i> মৃত তারিখ</li>
+                    <li data-section="nidCardSection"><i class="fa-solid fa-id-card"></i> পরিচয়পত্র</li>
+                    <li data-section="passwordSection"><i class="fa-solid fa-key"></i> পাসওয়ার্ড</li>
+                    <li data-section="financialSection"><i class="fa-solid fa-money-check-dollar"></i> আর্থিক তথ্য</li>
+                    <li data-section="drivingLicenseSection"><i class="fa-solid fa-id-card-clip"></i> ড্রাইভিং লাইসেন্স</li>
+                    <li data-section="taxTokenSection"><i class="fa-solid fa-file-invoice-dollar"></i> ট্যাক্স টোকেন</li>
+                    <li data-section="marriageDateSection"><i class="fa-solid fa-ring"></i> বিবাহ বার্ষিকী</li>
+                    <li data-section="suraLinkSection"><i class="fa-solid fa-book-open"></i> সূরা ও লিংক</li>
+                    <li data-section="eventsSection"><i class="fa-solid fa-calendar-alt"></i> অনুষ্ঠান</li>
+                    <li data-section="medicineSection"><i class="fa-solid fa-pills"></i> ঔষধ/প্রেসক্রিপশন</li>
+                </ul>
+            </nav>
+            <div id="notification-area">
+                <h4><i class="fa-solid fa-bell"></i> আসন্ন ইভেন্ট</h4>
+                <div id="notification-list"></div>
+            </div>
+            <div class="action-buttons">
+                <button onclick="saveAllData()" class="save-btn" title="সকল তথ্য সেভ করুন"><i class="fa-solid fa-save"></i> <span>সেভ</span></button>
+                <button onclick="clearAllData()" class="clear-btn" title="সব তথ্য মুছুন"><i class="fa-solid fa-trash"></i> <span>মুছুন</span></button>
+                <button id="logout-btn" class="logout-btn" title="লগআউট"><i class="fa-solid fa-right-from-bracket"></i> <span>লগআউট</span></button>
+            </div>
+            <div id="save-status" style="text-align: center; margin-top: 15px; color: green; font-weight: bold;"></div>
+        </aside>
+
+        <main class="app-content">
+             <section id="birthDateSection" class="active">
+                <h2>জন্ম তারিখ <div><button onclick="toggleView('birthDateSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('birthDateBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>ছবি</th><th>নাম</th><th>জন্মতারিখ</th><th>অপশন</th></tr></thead><tbody id="birthDateBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>ছবি</th><th>নাম</th><th>জন্মতারিখ</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            
+            <section id="deathDateSection">
+                <h2>মৃত তারিখ <div><button onclick="toggleView('deathDateSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('deathDateBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>ছবি</th><th>মৃত ব্যক্তির নাম</th><th>মৃত্যুর তারিখ</th><th>অপশন</th></tr></thead><tbody id="deathDateBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>ছবি</th><th>মৃত ব্যক্তির নাম</th><th>মৃত্যুর তারিখ</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            
+            <section id="nidCardSection">
+                <h2>পরিচয়পত্র <div><button onclick="toggleView('nidCardSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('nidCardBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>ছবি</th><th>নাম</th><th>ঠিকানা</th><th>আইডি নাম্বার</th><th>জন্ম তারিখ</th><th>মুছুন</th></tr></thead><tbody id="nidCardBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>ছবি</th><th>নাম</th><th>ঠিকানা</th><th>আইডি নাম্বার</th><th>জন্ম তারিখ</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="passwordSection">
+                <h2>পাসওয়ার্ড সংরক্ষণ <div><button onclick="toggleView('passwordSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('passwordBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>সার্ভিস/ওয়েবসাইট</th><th>ইউজারনেম/ইমেইল</th><th>পাসওয়ার্ড</th><th>মুছুন</th></tr></thead><tbody id="passwordBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>সার্ভিস/ওয়েবসাইট</th><th>ইউজারনেম/ইমেইল</th><th>পাসওয়ার্ড</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="financialSection">
+                <h2>আর্থিক তথ্য <div><button onclick="toggleView('financialSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('financialBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>সার্ভিসের ধরণ</th><th>ব্যাংকের নাম / মোবাইল নাম্বার</th><th>অ্যাকাউন্ট নম্বর / পিন</th><th>মুছুন</th></tr></thead><tbody id="financialBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>সার্ভিসের ধরণ</th><th>ব্যাংকের নাম / মোবাইল নাম্বার</th><th>অ্যাকাউন্ট নম্বর / পিন</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="drivingLicenseSection">
+                <h2>ড্রাইভিং লাইসেন্স <div><button onclick="toggleView('drivingLicenseSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('drivingLicenseBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>ছবি</th><th>নাম</th><th>লাইসেন্স নং</th><th>ইস্যুর তারিখ</th><th>মেয়াদ শেষের তারিখ</th><th>মুছুন</th></tr></thead><tbody id="drivingLicenseBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>ছবি</th><th>নাম</th><th>লাইসেন্স নং</th><th>ইস্যুর তারিখ</th><th>মেয়াদ শেষের তারিখ</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="taxTokenSection">
+                <h2>ট্যাক্স টোকেন <div><button onclick="toggleView('taxTokenSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('taxTokenBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>গাড়ির বিবরণ</th><th>রেজিস্ট্রেশন নং</th><th>টোকেনের মেয়াদ</th><th>টাকার পরিমাণ</th><th>মুছুন</th></tr></thead><tbody id="taxTokenBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>গাড়ির বিবরণ</th><th>রেজিস্ট্রেশন নং</th><th>টোকেনের মেয়াদ</th><th>টাকার পরিমাণ</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="marriageDateSection">
+                <h2>বিবাহ বার্ষিকী <div><button onclick="toggleView('marriageDateSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('marriageDateBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>ছবি</th><th>দম্পতির নাম</th><th>বিবাহের তারিখ</th><th>অপশন</th></tr></thead><tbody id="marriageDateBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>ছবি</th><th>দম্পতির নাম</th><th>বিবাহের তারিখ</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="suraLinkSection">
+                <h2>সূরা ও লিংক <div><button onclick="toggleView('suraLinkSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('suraLinkBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>সূরা নাম</th><th>সূরা লিংক</th><th>মুছুন</th></tr></thead><tbody id="suraLinkBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>সূরা নাম</th><th>সূরা লিংক</th></tr></thead><tbody></tbody></table></div>
+            </section>
+            <section id="eventsSection">
+                <h2>অনুষ্ঠান <div><button onclick="toggleView('eventsSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('eventsBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>নাম</th><th>বাংলা তারিখ</th><th>নোটিফিকেশন তারিখ</th><th>কারণ</th><th>কোথায়</th><th>মুছুন</th></tr></thead><tbody id="eventsBody"></tbody></table></div>
+                <div class="report-view">
+                    <table>
+                        <thead><tr><th>নাম</th><th>বাংলা তারিখ</th><th>নোটিফিকেশন তারিখ</th><th>কারণ</th><th>কোথায়</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+            <section id="medicineSection">
+                <h2>ঔষধ/প্রেসক্রিপশন <div><button onclick="toggleView('medicineSection')" class="view-toggle-btn">রিপোর্ট দেখুন</button></div></h2>
+                <div class="edit-view"><button onclick="addRow('medicineBody')" class="add-btn">নতুন যোগ করুন</button><table><thead><tr><th>প্রেসক্রিপশন ছবি</th><th>ঔষধের নাম</th><th>মুছুন</th></tr></thead><tbody id="medicineBody"></tbody></table></div>
+                <div class="report-view"><table><thead><tr><th>প্রেসক্রিপশন ছবি</th><th>ঔষধের নাম</th></tr></thead><tbody></tbody></table></div>
+            </section>
+        </main>
+    </div>
+
+<div id="image-viewer">
+    <img src="" alt="ছবি দেখুন" class="modal-image">
+    <div class="modal-actions">
+        <button class="download-btn"><i class="fa-solid fa-download"></i> ডাউনলোড</button>
+        <button class="close-btn"><i class="fa-solid fa-times"></i> বন্ধ করুন</button>
+    </div>
+</div>
+
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const defaultAvatar = "https://i.ibb.co/6y4n2W5/default-avatar.png";
+    const mainContainer = document.getElementById('main-container');
+
+    const imageCellHTML = `<td data-label="ছবি">
+                            <div class="image-cell-content">
+                                <div class="image-preview-wrapper">
+                                    <img src="${defaultAvatar}" class="row-image-preview" alt="ছবি">
+                                </div>
+                                <div class="image-input-group">
+                                    <input type="text" class="image-link-input" placeholder="ছবির লিংক দিন">
+                                    <label class="image-upload-label" title="ছবি আপলোড করুন">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <input type="file" class="image-upload-input" accept="image/*">
+                                    </label>
+                                </div>
+                            </div>
+                           </td>`;
+    
+    const tableStructures = {
+        birthDateBody: `<tr>${imageCellHTML}<td data-label="নাম"><input type="text" placeholder="নাম"></td><td data-label="জন্মতারিখ"><input type="date"></td><td data-label="অপশন"><div class="action-cell-buttons"><a href="#" onclick="addToCalendar(event, this)" class="calendar-btn" title="ক্যালেন্ডারে যোগ করুন"><i class="fa-solid fa-calendar-plus"></i></a><button onclick="deleteRow(this)" class="delete-btn" title="সারিটি মুছুন"><i class="fa-solid fa-trash"></i></button></div></td></tr>`,
+        deathDateBody: `<tr>${imageCellHTML}<td data-label="মৃত ব্যক্তির নাম"><input type="text" placeholder="নাম"></td><td data-label="মৃত্যুর তারিখ"><input type="date"></td><td data-label="অপশন"><div class="action-cell-buttons"><a href="#" onclick="addToCalendar(event, this)" class="calendar-btn" title="ক্যালেন্ডারে যোগ করুন"><i class="fa-solid fa-calendar-plus"></i></a><button onclick="deleteRow(this)" class="delete-btn" title="সারিটি মুছুন"><i class="fa-solid fa-trash"></i></button></div></td></tr>`,
+        marriageDateBody: `<tr>${imageCellHTML}<td data-label="দম্পতির নাম"><input type="text" placeholder="দম্পতির নাম"></td><td data-label="বিবাহের তারিখ"><input type="date"></td><td data-label="অপশন"><div class="action-cell-buttons"><a href="#" onclick="addToCalendar(event, this)" class="calendar-btn" title="ক্যালেন্ডারে যোগ করুন"><i class="fa-solid fa-calendar-plus"></i></a><button onclick="deleteRow(this)" class="delete-btn" title="সারিটি মুছুন"><i class="fa-solid fa-trash"></i></button></div></td></tr>`,
+        
+        nidCardBody: `<tr>${imageCellHTML}<td data-label="নাম"><input type="text" placeholder="নাম"></td><td data-label="ঠিকানা"><input type="text" placeholder="ঠিকানা"></td><td data-label="আইডি নাম্বার"><input type="text" placeholder="আইডি নাম্বার"></td><td data-label="জন্ম তারিখ"><input type="date"></td><td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        passwordBody: `<tr> <td data-label="সার্ভিস/ওয়েবসাইট"><input type="text" placeholder="যেমন: ফেসবুক"></td> <td data-label="ইউজারনেম/ইমেইল"><input type="email" placeholder="ইউজারনেম বা ইমেইল"></td> <td data-label="পাসওয়ার্ড"><div class="password-cell"><input type="password" placeholder="পাসওয়ার্ড"></div></td> <td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        financialBody: `<tr> <td data-label="সার্ভিসের ধরণ"><select><option value="ব্যাংক">ব্যাংক</option><option value="বিকাশ">বিকাশ</option><option value="নগদ">নগদ</option><option value="রকেট">রকেট</option></select></td> <td data-label="ব্যাংকের নাম / মোবাইল নাম্বার"><input type="text" placeholder="ব্যাংকের নাম / মোবাইল নাম্বার"></td> <td data-label="অ্যাকাউন্ট নম্বর / পিন"><div class="password-cell"><input type="password" placeholder="অ্যাকাউন্ট নম্বর / পিন"></div></td> <td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        drivingLicenseBody: `<tr>${imageCellHTML}<td data-label="নাম"><input type="text" placeholder="নাম"></td><td data-label="লাইসেন্স নং"><input type="text" placeholder="লাইসেন্স নম্বর"></td><td data-label="ইস্যুর তারিখ"><input type="date"></td><td data-label="মেয়াদ শেষের তারিখ"><input type="date"></td><td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        taxTokenBody: `<tr> <td data-label="গাড়ির বিবরণ"><input type="text" placeholder="যেমন: Toyota Axio 2018"></td> <td data-label="রেজিস্ট্রেশন নং"><input type="text" placeholder="রেজিস্ট্রেশন নম্বর"></td> <td data-label="টোকেনের মেয়াদ"><input type="date"></td> <td data-label="টাকার পরিমাণ"><input type="number" placeholder="টাকার পরিমাণ"></td> <td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        suraLinkBody: `<tr><td data-label="সূরা নাম"><input type="text" placeholder="সূরার নাম"></td><td data-label="সূরা লিংক"><div class="sura-link-cell"><input type="url" placeholder="সূরার লিংক"><button type="button" class="copy-link-btn">কপি</button></div></td><td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        eventsBody: `<tr><td data-label="নাম"><input type="text" placeholder="অনুষ্ঠানের নাম"></td><td data-label="বাংলা তারিখ"><input type="text" placeholder="বাংলা তারিখ"></td> <td data-label="নোটিফিকেশন তারিখ"><input type="date" class="notification-date-input"></td><td data-label="কারণ"><input type="text" placeholder="অনুষ্ঠানের কারণ"></td><td data-label="কোথায়"><input type="text" placeholder="স্থান"></td><td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`,
+        medicineBody: `<tr>${imageCellHTML.replace('data-label="ছবি"', 'data-label="প্রেসক্রিপশন ছবি"')}<td data-label="ঔষধের নাম"><input type="text" placeholder="ঔষধের নাম, ডোজ ও সময়"></td><td data-label="মুছুন"><button onclick="deleteRow(this)" class="delete-btn"><i class="fa-solid fa-trash"></i></button></td></tr>`
+    };
+
+    window.addToCalendar = function(event, element) {
+        event.preventDefault(); 
+
+        const row = element.closest('tr');
+        const nameInput = row.querySelector('input[placeholder*="নাম"]');
+        const dateInput = row.querySelector('input[type="date"]');
+
+        if (!nameInput || !dateInput || !nameInput.value || !dateInput.value) {
+            alert('অনুগ্রহ করে নাম এবং তারিখ পূরণ করুন।');
+            return;
+        }
+
+        const eventName = nameInput.value;
+        const eventDate = new Date(dateInput.value);
+        
+        let eventSummary = '';
+        const tbodyId = row.closest('tbody').id;
+        
+        if (tbodyId === 'birthDateBody') {
+            eventSummary = `${eventName} এর জন্মদিন`;
+        } else if (tbodyId === 'marriageDateBody') {
+            eventSummary = `${eventName} এর বিবাহ বার্ষিকী`;
+        } else if (tbodyId === 'deathDateBody') {
+            eventSummary = `${eventName} এর মৃত্যুবার্ষিকী`;
+        } else {
+            eventSummary = eventName;
+        }
+
+        const year = eventDate.getFullYear();
+        const month = (eventDate.getMonth() + 1).toString().padStart(2, '0');
+        const day = eventDate.getDate().toString().padStart(2, '0');
+        
+        const nextDay = new Date(eventDate);
+        nextDay.setDate(eventDate.getDate() + 1);
+        const nextDayYear = nextDay.getFullYear();
+        const nextDayMonth = (nextDay.getMonth() + 1).toString().padStart(2, '0');
+        const nextDayDay = nextDay.getDate().toString().padStart(2, '0');
+
+        const formattedStartDate = `${year}${month}${day}`;
+        const formattedEndDate = `${nextDayYear}${nextDayMonth}${nextDayDay}`;
+
+        const calendarUrl = `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventSummary)}&dates=${formattedStartDate}/${formattedEndDate}&recur=RRULE:FREQ%3DYEARLY&sf=true&output=xml`;
+
+        window.open(calendarUrl, '_blank');
+    }
+
+    function toggleImageInput(imgElement, show = false) {
+        const inputGroup = imgElement.closest('.image-cell-content').querySelector('.image-input-group');
+        if (inputGroup) {
+            if (show || imgElement.src === defaultAvatar) inputGroup.classList.remove('hidden');
+            else inputGroup.classList.add('hidden');
+        }
+    }
+    
+    mainContainer.addEventListener('change', (event) => {
+        if (event.target.classList.contains('image-upload-input')) {
+            const file = event.target.files[0]; if (!file) return;
+            const previewImg = event.target.closest('.image-cell-content').querySelector('.row-image-preview');
+            const reader = new FileReader();
+            reader.onload = (e) => { previewImg.src = e.target.result; toggleImageInput(previewImg, false); };
+            reader.readAsDataURL(file);
+        }
+    });
+     mainContainer.addEventListener('input', (event) => {
+        if (event.target.classList.contains('image-link-input')) {
+            const previewImg = event.target.closest('.image-cell-content').querySelector('.row-image-preview');
+            previewImg.src = event.target.value || defaultAvatar;
+            toggleImageInput(previewImg, !event.target.value);
+        }
+    });
+
+    window.addRow = function(tableBodyId) {
+        const tableBody = document.getElementById(tableBodyId);
+        tableBody.insertAdjacentHTML('beforeend', tableStructures[tableBodyId]);
+        const newRowImg = tableBody.lastElementChild.querySelector('.row-image-preview');
+        if(newRowImg) toggleImageInput(newRowImg, true);
+    }
+    window.deleteRow = function(button) { button.closest('tr').remove(); }
+    
+    const authContainer = document.getElementById('auth-container');
+    let globalSaveAllData = async function() {
+        const currentUser = auth.currentUser, currentPassword = localStorage.getItem('currentPassword');
+        if (!currentUser || !currentPassword) { alert("লগইন করা নেই!"); return; }
+        const allData = { profilePicture: document.getElementById('profile-picture-preview').src };
+        for (const tableId in tableStructures) {
+            allData[tableId] = [];
+            document.querySelectorAll(`#${tableId} tr`).forEach(row => {
+                const rowData = []; let isRowEmpty = true;
+                const imageSrc = row.querySelector('.row-image-preview')?.src;
+                rowData.push(imageSrc);
+                if (imageSrc && imageSrc !== defaultAvatar) isRowEmpty = false;
+                row.querySelectorAll('input:not([type="file"]):not(.image-link-input), select').forEach(el => {
+                    rowData.push(el.value);
+                    if(el.value) isRowEmpty = false;
+                });
+                if (!isRowEmpty) allData[tableId].push(rowData);
+            });
+        }
+        try {
+            const dataString = JSON.stringify(allData), encryptedData = await cryptoUtils.encryptData(dataString, currentPassword);
+            await db.collection("userData").doc(currentUser.uid).set({ data: encryptedData });
+            const status = document.getElementById('save-status');
+            status.textContent = 'তথ্য সফলভাবে সেভ হয়েছে!';
+            setTimeout(() => { status.textContent = ''; }, 3000);
+        } catch (error) { console.error("Save Error:", error); alert("ত্রুটি: তথ্য সেভ করা সম্ভব হয়নি।"); }
+    }
+
+    let isDataLoaded = false;
+    const loadAllData = async function() {
+        if (isDataLoaded) return;
+        const currentUser = auth.currentUser, currentPassword = localStorage.getItem('currentPassword');
+        if (!currentUser || !currentPassword) return;
+        const docRef = db.collection("userData").doc(currentUser.uid), docSnap = await docRef.get();
+        if (!docSnap.exists) { for (const tableId in tableStructures) if(document.getElementById(tableId)) addRow(tableId); return; }
+        try {
+            const decryptedString = await cryptoUtils.decryptData(docSnap.data().data, currentPassword), allData = JSON.parse(decryptedString);
+            if (allData.profilePicture) {
+                document.getElementById('profile-picture-preview').src = allData.profilePicture;
+            }
+            for (const tableId in tableStructures) {
+                if (!document.getElementById(tableId)) continue;
+                const tableBody = document.getElementById(tableId); tableBody.innerHTML = '';
+                const tableRows = allData[tableId] || [];
+                if (tableRows.length === 0) addRow(tableId); 
+                else {
+                    tableRows.forEach(rowData => {
+                        tableBody.insertAdjacentHTML('beforeend', tableStructures[tableId]);
+                        const newRow = tableBody.lastElementChild; let dataIndex = 0;
+                        const imageSrc = rowData[dataIndex++], previewImg = newRow.querySelector('.row-image-preview');
+                        if (previewImg) {
+                            previewImg.src = imageSrc || defaultAvatar;
+                            toggleImageInput(previewImg, !imageSrc || imageSrc === defaultAvatar);
+                        }
+                        newRow.querySelectorAll('input:not([type="file"]):not(.image-link-input), select').forEach((el) => { 
+                            if(rowData[dataIndex] !== undefined && rowData[dataIndex] !== null) el.value = rowData[dataIndex]; 
+                            dataIndex++; 
+                        });
+                    });
+                }
+            }
+            isDataLoaded = true;
+            document.querySelectorAll('input[type="password"]').forEach(addPasswordToggle);
+        } catch (error) { 
+            console.error("Data load error:", error); alert("তথ্য লোড করতে সমস্যা হয়েছে। সম্ভবত পাসওয়ার্ড ভুল হয়েছে।"); 
+            auth.signOut().then(() => { localStorage.removeItem('currentPassword'); location.reload(); }); 
+        }
+    }
+    
+    window.toggleView = function(sectionId) { 
+        const section = document.getElementById(sectionId), editView = section.querySelector('.edit-view'), reportView = section.querySelector('.report-view'), toggleBtn = section.querySelector('.view-toggle-btn'); 
+        if (editView.style.display !== 'none') { generateReport(sectionId); editView.style.display = 'none'; reportView.style.display = 'block'; toggleBtn.textContent = 'এডিট করুন'; } 
+        else { editView.style.display = 'block'; reportView.style.display = 'none'; toggleBtn.textContent = 'রিপোর্ট দেখুন'; } 
+    }
+    
+    function generateReport(sectionId) {
+        const section = document.getElementById(sectionId), editBody = section.querySelector('.edit-view tbody'), reportBody = section.querySelector('.report-view tbody');
+        if (!editBody || !reportBody) return;
+        reportBody.innerHTML = ''; 
+        const rows = editBody.querySelectorAll('tr');
+        rows.forEach(row => {
+            let isEmpty = true;
+            const previewImgSrc = row.querySelector('.row-image-preview')?.src;
+            if (previewImgSrc && previewImgSrc !== defaultAvatar) isEmpty = false;
+            row.querySelectorAll('input:not([type="file"]):not(.image-link-input), select').forEach(el => { if (el.value && el.value.trim() !== '') isEmpty = false; });
+            if(isEmpty) return; 
+            const newReportRow = document.createElement('tr');
+            const headerSection = section.querySelector('.report-view thead');
+            if (!headerSection) return;
+            headerSection.querySelectorAll('th').forEach(th => {
+                const td = document.createElement('td'), label = th.textContent.trim();
+                let cellDataFound = false;
+                const cells = row.querySelectorAll('td[data-label]');
+                for(let cell of cells) {
+                    if(cell.getAttribute('data-label').includes(label)) {
+                        if (label.includes('ছবি')) {
+                            const img = cell.querySelector('.row-image-preview'), imgEl = document.createElement('img');
+                            imgEl.src = img ? img.src : defaultAvatar;
+                            imgEl.style.cssText = "width:45px; height:45px; border-radius:50%; object-fit:cover;";
+                            td.appendChild(imgEl);
+                        } else if (label.includes('পাসওয়ার্ড') || label.includes('পিন')) {
+                            const pwInput = cell.querySelector('input[type="password"]');
+                            td.textContent = (pwInput && pwInput.value) ? '********' : '-';
+                        } else if (label.includes('সূরা লিংক')) {
+                             const urlInput = cell.querySelector('input[type="url"]');
+                            if (urlInput && urlInput.value) {
+                                const anchor = document.createElement('a');
+                                anchor.href = urlInput.value; anchor.textContent = `লিংক খুলুন`; anchor.target = '_blank';
+                                anchor.style.color = 'var(--primary-color)'; anchor.style.textDecoration = 'underline';
+                                td.appendChild(anchor);
+                            } else { td.textContent = '-'; }
+                        } else {
+                            const inputEl = cell.querySelector('input:not([type="file"]), select');
+                            td.textContent = inputEl ? (inputEl.value || '-') : '-';
+                        }
+                        cellDataFound = true; break;
+                    }
+                }
+                 if (!cellDataFound) td.textContent = '-';
+                newReportRow.appendChild(td);
+            });
+            reportBody.appendChild(newReportRow);
+        });
+    }
+
+    window.saveAllData = () => globalSaveAllData();
+    let globalClearAllData = async function() { if (confirm('আপনি কি নিশ্চিত যে আপনার সব তথ্য মুছে ফেলতে চান?')) { const currentUser = auth.currentUser; if (currentUser) { try { await db.collection("userData").doc(currentUser.uid).delete(); alert('আপনার সকল তথ্য সফলভাবে মুছে ফেলা হয়েছে।'); location.reload(); } catch(error) { alert('তথ্য মুছতে সমস্যা হয়েছে।'); } } } };
+    window.clearAllData = () => globalClearAllData();
+    const firebaseConfig = {"apiKey":"AIzaSyCdj665PODxfRQm5Ri_OUiUsSMzRgeXVVY","authDomain":"personal-info-eed7d.firebaseapp.com","projectId":"personal-info-eed7d","storageBucket":"personal-info-eed7d.firebasestorage.app","messagingSenderId":"1098128216424","appId":"1:1098128216424:web:b53466216fbcdd78c246dd","measurementId":"G-RJ8W519VR9"};
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const navItems = document.querySelectorAll('.app-nav li');
+    const contentSections = document.querySelectorAll('.app-content section');
+    navItems.forEach(item => { item.addEventListener('click', () => { navItems.forEach(i => i.classList.remove('active')); contentSections.forEach(s => s.classList.remove('active')); item.classList.add('active'); document.getElementById(item.getAttribute('data-section')).classList.add('active'); }); });
+    mainContainer.addEventListener('click', (event) => { if (event.target.classList.contains('copy-link-btn')) { const btn = event.target; const input = btn.closest('.sura-link-cell').querySelector('input'); if(input && input.value) { navigator.clipboard.writeText(input.value).then(() => { const originalText = 'কপি'; btn.textContent = 'কপি হয়েছে!'; setTimeout(() => { btn.textContent = originalText; }, 2000); }); } } });
+    
+    document.getElementById('profile-picture-input').addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('profile-picture-preview').src = e.target.result;
+                document.getElementById('profile-picture-link-input').value = ''; 
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    document.getElementById('profile-picture-link-input').addEventListener('input', function(event) {
+        const link = event.target.value.trim();
+        if (link.startsWith('http') || link.startsWith('data:image')) {
+             document.getElementById('profile-picture-preview').src = link;
+        }
+    });
+   
+    const splashScreen = document.getElementById('splash-screen');
+    setTimeout(() => { splashScreen.classList.add('hidden'); }, 1200);
+    const cryptoUtils = { async getKey(password, salt) { const enc = new TextEncoder(), keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' }, keyMaterial, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']); }, async encryptData(dataString, password) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await this.getKey(password, salt), encodedData = new TextEncoder().encode(dataString), encryptedContent = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, encodedData); const bufferToHex = buffer => Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join(''); return `${bufferToHex(salt)}:${bufferToHex(iv)}:${bufferToHex(encryptedContent)}`; }, async decryptData(encryptedString, password) { const hexToBuffer = hex => new Uint8Array(hex.match(/[\da-f]{2}/gi).map(h => parseInt(h, 16))), [saltHex, ivHex, encryptedHex] = encryptedString.split(':'), salt = hexToBuffer(saltHex), iv = hexToBuffer(ivHex), encryptedContent = hexToBuffer(encryptedHex), key = await this.getKey(password, salt), decryptedContent = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, encryptedContent); return new TextDecoder().decode(decryptedContent); } };
+    const loginView = document.getElementById('login-view'), registerView = document.getElementById('register-view');
+    document.getElementById('show-register').addEventListener('click', () => { loginView.style.display = 'none'; registerView.style.display = 'block'; });
+    document.getElementById('show-login').addEventListener('click', () => { registerView.style.display = 'none'; loginView.style.display = 'block'; });
+    document.getElementById('register-btn').addEventListener('click', () => { const email = document.getElementById('register-username').value.trim(); const password = document.getElementById('register-password').value; if (!email || !password || password.length < 6) { document.getElementById('register-message').textContent = 'সঠিক ইমেইল এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'; return; } auth.createUserWithEmailAndPassword(email, password).then(() => { document.getElementById('register-message').textContent = 'প্রোফাইল সফলভাবে তৈরি হয়েছে! এখন লগইন করুন।'; loginView.style.display = 'block'; registerView.style.display = 'none'; }).catch((error) => { document.getElementById('register-message').textContent = 'ত্রুটি: ' + error.message; }); });
+    const handleLogin = () => { const email = document.getElementById('login-username').value.trim(); const password = document.getElementById('login-password').value; const messageEl = document.getElementById('login-message'); if (!email || !password) { messageEl.textContent = 'ইমেইল এবং পাসওয়ার্ড দিন।'; return; } messageEl.textContent = 'লগইন করা হচ্ছে...'; auth.signInWithEmailAndPassword(email, password).then(() => { localStorage.setItem('currentPassword', password); }).catch(() => { messageEl.textContent = 'ভুল ইমেইল অথবা পাসওয়ার্ড।'; }); };
+    document.getElementById('login-btn').addEventListener('click', handleLogin);
+    document.getElementById('login-password').addEventListener('keypress', (e) => { if (e.key === 'Enter') handleLogin(); });
+    document.getElementById('logout-btn').addEventListener('click', () => { auth.signOut().then(() => { localStorage.removeItem('currentPassword'); location.reload(); }); });
+    function debounce(func, delay) { let timeout; return function(...args) { clearTimeout(timeout); timeout = setTimeout(() => func.apply(this, args), delay); }; }
+    function checkDatesForNotifications() { const notificationList = document.getElementById('notification-list'); if (!notificationList) return; notificationList.innerHTML = ''; const today = new Date(); today.setHours(0, 0, 0, 0); const upcomingEvents = []; const dateInputSources = [ { selector: '#birthDateBody tr', type: 'জন্মদিন' }, { selector: '#deathDateBody tr', type: 'মৃত্যুবার্ষিকী' }, { selector: '#marriageDateBody tr', type: 'বিবাহ বার্ষিকী' } ]; dateInputSources.forEach(source => { document.querySelectorAll(source.selector).forEach(row => { const nameInput = row.querySelector('input[placeholder*="নাম"]'); const dateInput = row.querySelector('input[type="date"]'); if (nameInput && dateInput && nameInput.value && dateInput.value) { upcomingEvents.push({ name: nameInput.value, date: new Date(dateInput.value), type: source.type }); } }); }); document.querySelectorAll('#eventsBody tr').forEach(row => { const nameInput = row.querySelector('input[placeholder*="নাম"]'); const dateInput = row.querySelector('.notification-date-input'); if (nameInput && dateInput && nameInput.value && dateInput.value) { const eventDate = new Date(dateInput.value); if (!isNaN(eventDate)) { upcomingEvents.push({ name: nameInput.value, date: eventDate, type: 'অনুষ্ঠান' }); } } }); const sortedEvents = upcomingEvents.map(event => { let eventDate = new Date(event.date.getTime()); if (event.type === 'জন্মদিন' || event.type === 'বিবাহ বার্ষিকী' || event.type === 'অনুষ্ঠান' || event.type === 'মৃত্যুবার্ষিকী') { eventDate.setHours(0,0,0,0); eventDate.setFullYear(today.getFullYear()); if (eventDate < today) eventDate.setFullYear(today.getFullYear() + 1); } const diffDays = Math.ceil((eventDate - today) / (1000 * 60 * 60 * 24)); return { ...event, diffDays }; }).filter(event => event.diffDays >= 0 && event.diffDays <= 365).sort((a, b) => a.diffDays - b.diffDays); const eventsToShow = sortedEvents.slice(0, 10); eventsToShow.forEach(event => { const p = document.createElement('p'); if (event.diffDays === 0) p.innerHTML = `<strong>আজ</strong> ${event.name}-এর ${event.type}!`; else p.innerHTML = `<strong>${event.diffDays} দিন পর</strong> ${event.name}-এর ${event.type}।`; notificationList.appendChild(p); }); if (notificationList.children.length === 0) notificationList.innerHTML = '<p style="padding:0; background:none; border:none;">আগামী কোনো ইভেন্ট নেই।</p>'; }
+    const debouncedCheckDates = debounce(checkDatesForNotifications, 500);
+    const showMainApp = async (user) => { authContainer.style.display = 'none'; mainContainer.style.display = 'grid'; document.getElementById('welcome-user-title').textContent = user.email.split('@')[0]; await loadAllData(); checkDatesForNotifications(); mainContainer.addEventListener('input', (e) => { if (e.target.type === 'date' || e.target.tagName === 'INPUT') { debouncedCheckDates(); } }); history.pushState({ app_page: 1 }, null, ''); window.addEventListener('popstate', handleBackButton); };
+    
+    function handleBackButton(event) {
+        if (mainContainer.style.display === 'grid') {
+            if (confirm("আপনি কি অ্যাপ থেকে বের হতে চান?")) {
+                window.removeEventListener('popstate', handleBackButton);
+            } else {
+                history.pushState({ app_page: 1 }, null, '');
+            }
+        }
+    }
+
+    auth.onAuthStateChanged(user => { if (user) { if (localStorage.getItem('currentPassword')) showMainApp(user); else {authContainer.style.display = 'flex'; mainContainer.style.display = 'none';} } else { authContainer.style.display = 'flex'; mainContainer.style.display = 'none'; } });
+    const observer = new MutationObserver(mutations => { mutations.forEach(mutation => { mutation.addedNodes.forEach(node => { if (node.nodeType === 1 && node.tagName === 'TR') { node.querySelectorAll('input[type="password"]').forEach(addPasswordToggle); } }); }); });
+    observer.observe(mainContainer, { childList: true, subtree: true });
+    function addPasswordToggle(pwInput) { if (!pwInput || pwInput.parentNode.querySelector('.toggle-password-btn')) return; const btn = document.createElement('button'); btn.textContent='দেখুন'; btn.className='view-toggle-btn toggle-password-btn'; btn.type='button'; btn.style.marginLeft = '8px'; btn.onclick=()=>{if(pwInput.type==='password'){pwInput.type='text';btn.textContent='লুকান';}else{pwInput.type='password';btn.textContent='দেখুন';}}; pwInput.parentNode.appendChild(btn); }
+
+    const imageViewer = document.getElementById('image-viewer');
+    const modalImage = imageViewer.querySelector('.modal-image');
+    const downloadBtn = imageViewer.querySelector('.download-btn');
+    const closeBtn = imageViewer.querySelector('.close-btn');
+
+    function openImageViewer(src) {
+        modalImage.src = src;
+        imageViewer.style.display = 'flex';
+        setTimeout(() => imageViewer.classList.add('show'), 10);
+    }
+
+    function closeImageViewer() {
+        imageViewer.classList.remove('show');
+        setTimeout(() => {
+            imageViewer.style.display = 'none';
+            modalImage.src = '';
+        }, 300);
+    }
+
+    async function downloadImage(src) {
+        try {
+            const response = await fetch(src);
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            const fileName = `image_${new Date().getTime()}.png`;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (error) {
+            console.error('Download Error:', error);
+            alert('ছবিটি ডাউনলোড করা সম্ভব হচ্ছে না।');
+        }
+    }
+
+    document.body.addEventListener('click', (event) => {
+        const target = event.target;
+        if (target.tagName === 'IMG' && (target.id === 'profile-picture-preview' || target.classList.contains('row-image-preview'))) {
+            event.preventDefault(); 
+            if (target.src && target.src !== defaultAvatar) {
+                openImageViewer(target.src);
+            }
+        }
+    });
+    
+    closeBtn.addEventListener('click', closeImageViewer);
+    downloadBtn.addEventListener('click', () => {
+        if (modalImage.src) {
+            downloadImage(modalImage.src);
+        }
+    });
+
+    imageViewer.addEventListener('click', (event) => {
+        if (event.target === imageViewer) {
+            closeImageViewer();
+        }
+    });
+
+});
+</script>
+
+</body>
+</html>
